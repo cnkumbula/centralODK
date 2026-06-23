@@ -38,8 +38,6 @@ services:
   service:
     build:
       context: .
-      args:
-        DB_SSL: ${DB_SSL:-}  # So that we can error out at build time if this is defined with a value of "true" (no longer supported from 2026.1).
       dockerfile: service.dockerfile
     depends_on:
       - secrets
@@ -49,7 +47,6 @@ services:
       - enketo
     volumes:
       - secrets:/etc/secrets
-      - /data/transfer:/data/transfer
     env_file:
       - ".env"
     environment:
@@ -68,6 +65,7 @@ services:
       - PGPASSWORD=${PGPASSWORD-${DB_PASSWORD:-odk}}
       - PGAPPNAME=${PGAPPNAME-odkcentral}
       # End of libpq connection env var preparation.
+      - DB_SSL=${DB_SSL:-null}
       - DB_POOL_SIZE=${DB_POOL_SIZE:-10}
       - EMAIL_FROM=${EMAIL_FROM:-no-reply@$DOMAIN}
       - EMAIL_HOST=${EMAIL_HOST:-mail}
@@ -97,6 +95,9 @@ services:
     build:
       context: .
       dockerfile: nginx.dockerfile
+      args:
+        FRONTEND_BUILD_MODE: ${FRONTEND_BUILD_MODE:-fetch}
+        FRONTEND_VERSION: v2026.2.0-beta.0
     depends_on:
       - service
       - enketo
@@ -108,6 +109,7 @@ services:
       - SENTRY_KEY=${SENTRY_KEY:-3cf75f54983e473da6bd07daddf0d2ee}
       - SENTRY_PROJECT=${SENTRY_PROJECT:-1298632}
       - OIDC_ENABLED=${OIDC_ENABLED:-false}
+      - SENTRY_DSN_FRONTEND=${SENTRY_DSN_FRONTEND:-}
     volumes:
       - ./files/local/customssl/:/etc/customssl/live/local/:ro
       - ./files/nginx/odk.conf.template:/usr/share/odk/nginx/odk.conf.template:ro
@@ -167,7 +169,6 @@ services:
     restart: always
 volumes:
   secrets:
-  transfer:
   postgres14:
   enketo_redis_main:
   enketo_redis_cache:
